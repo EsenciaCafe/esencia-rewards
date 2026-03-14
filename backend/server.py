@@ -47,6 +47,8 @@ class PromotionCreate(BaseModel):
     points_required: int
     category: str = "coffee"
     icon: str = "coffee"
+    expires_at: Optional[str] = None
+    image_url: Optional[str] = None
 
 class AddPointsRequest(BaseModel):
     user_id: str
@@ -60,6 +62,8 @@ class PromotionUpdate(BaseModel):
     category: Optional[str] = None
     icon: Optional[str] = None
     is_active: Optional[bool] = None
+    expires_at: Optional[str] = None
+    image_url: Optional[str] = None
 
 # ── Auth helpers ────────────────────────────────────────
 
@@ -154,8 +158,34 @@ async def get_me(user=Depends(get_current_user)):
 
 @api_router.get("/promotions")
 async def get_promotions():
-    promos = await db.promotions.find({"is_active": True}, {"_id": 0}).to_list(100)
+    now = datetime.now(timezone.utc).isoformat()
+    promos = await db.promotions.find(
+        {"is_active": True, "$or": [
+            {"expires_at": None},
+            {"expires_at": {"$exists": False}},
+            {"expires_at": {"$gt": now}}
+        ]},
+        {"_id": 0}
+    ).to_list(100)
     return promos
+
+@api_router.get("/close-promos")
+async def get_close_promos(user=Depends(get_current_user)):
+    now = datetime.now(timezone.utc).isoformat()
+    promos = await db.promotions.find(
+        {"is_active": True, "$or": [
+            {"expires_at": None},
+            {"expires_at": {"$exists": False}},
+            {"expires_at": {"$gt": now}}
+        ]},
+        {"_id": 0}
+    ).to_list(100)
+    close = []
+    for p in promos:
+        diff = p["points_required"] - user["points"]
+        if 0 < diff <= 3:
+            close.append({**p, "points_remaining": diff})
+    return close
 
 @api_router.post("/redeem/{promotion_id}")
 async def redeem_promotion(promotion_id: str, user=Depends(get_current_user)):
@@ -285,6 +315,8 @@ async def create_promotion(data: PromotionCreate, user=Depends(get_admin_user)):
         "category": data.category,
         "icon": data.icon,
         "is_active": True,
+        "expires_at": data.expires_at,
+        "image_url": data.image_url,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.promotions.insert_one(promo)
@@ -296,6 +328,8 @@ async def create_promotion(data: PromotionCreate, user=Depends(get_admin_user)):
         "category": promo["category"],
         "icon": promo["icon"],
         "is_active": promo["is_active"],
+        "expires_at": promo["expires_at"],
+        "image_url": promo["image_url"],
         "created_at": promo["created_at"]
     }
 
@@ -380,6 +414,9 @@ async def seed_data():
 
     count = await db.promotions.count_documents({})
     if count == 0:
+        from datetime import timedelta
+        exp_30 = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
+        exp_60 = (datetime.now(timezone.utc) + timedelta(days=60)).isoformat()
         promos = [
             {
                 "id": str(uuid.uuid4()),
@@ -389,6 +426,8 @@ async def seed_data():
                 "category": "coffee",
                 "icon": "coffee",
                 "is_active": True,
+                "expires_at": exp_60,
+                "image_url": "https://images.unsplash.com/photo-1749105862041-d7e03c78eccb?crop=entropy&cs=srgb&fm=jpg&w=400&q=80",
                 "created_at": datetime.now(timezone.utc).isoformat()
             },
             {
@@ -399,6 +438,8 @@ async def seed_data():
                 "category": "food",
                 "icon": "gift",
                 "is_active": True,
+                "expires_at": exp_30,
+                "image_url": "https://images.unsplash.com/photo-1610015644714-60076be69b30?crop=entropy&cs=srgb&fm=jpg&w=400&q=80",
                 "created_at": datetime.now(timezone.utc).isoformat()
             },
             {
@@ -409,6 +450,8 @@ async def seed_data():
                 "category": "special",
                 "icon": "star",
                 "is_active": True,
+                "expires_at": exp_30,
+                "image_url": "https://images.unsplash.com/photo-1764679092141-84f342435580?crop=entropy&cs=srgb&fm=jpg&w=400&q=80",
                 "created_at": datetime.now(timezone.utc).isoformat()
             },
             {
@@ -419,6 +462,8 @@ async def seed_data():
                 "category": "food",
                 "icon": "heart",
                 "is_active": True,
+                "expires_at": exp_60,
+                "image_url": "https://images.unsplash.com/photo-1605674543277-12aa4ed9356d?crop=entropy&cs=srgb&fm=jpg&w=400&q=80",
                 "created_at": datetime.now(timezone.utc).isoformat()
             }
         ]

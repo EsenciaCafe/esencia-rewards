@@ -42,6 +42,7 @@ export const api = {
 
   // Customer
   getPromotions: () => request('/promotions'),
+  getClosePromos: () => request('/close-promos'),
   redeemPromotion: (promotionId: string) =>
     request(`/redeem/${promotionId}`, { method: 'POST' }),
   getMyRedemptions: () => request('/my-redemptions'),

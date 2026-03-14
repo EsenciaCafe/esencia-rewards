@@ -137,7 +137,7 @@ class TestCustomerEndpoints:
     """Customer-facing endpoint tests"""
 
     def test_08_get_promotions_public(self, api_client):
-        """Test GET /api/promotions (public endpoint)"""
+        """Test GET /api/promotions (public endpoint) - includes image_url and expires_at"""
         response = api_client.get(f"{BASE_URL}/api/promotions")
         assert response.status_code == 200, f"Get promotions failed: {response.text}"
         
@@ -145,7 +145,7 @@ class TestCustomerEndpoints:
         assert isinstance(data, list), "Promotions should be a list"
         assert len(data) >= 4, "Should have at least 4 seed promotions"
         
-        # Verify promotion structure
+        # Verify promotion structure (including NEW fields)
         promo = data[0]
         assert "id" in promo
         assert "title" in promo
@@ -156,6 +156,16 @@ class TestCustomerEndpoints:
         assert "is_active" in promo
         assert promo["is_active"] is True
         
+        # NEW: Verify image_url and expires_at fields exist
+        assert "image_url" in promo, "image_url field missing in promotion"
+        assert "expires_at" in promo, "expires_at field missing in promotion"
+        
+        # Verify at least some promotions have images and expiration dates
+        with_images = [p for p in data if p.get("image_url")]
+        with_expiration = [p for p in data if p.get("expires_at")]
+        assert len(with_images) >= 4, "All seed promotions should have images"
+        assert len(with_expiration) >= 4, "All seed promotions should have expiration dates"
+        
         # Verify expected promotions exist
         titles = [p["title"] for p in data]
         assert "Café Gratis" in titles
@@ -163,7 +173,7 @@ class TestCustomerEndpoints:
         assert "Bebida Especial" in titles
         assert "Mini Pancakes Dobles" in titles
         
-        print(f"✓ GET /api/promotions working. Found {len(data)} promotions")
+        print(f"✓ GET /api/promotions working. Found {len(data)} promotions ({len(with_images)} with images, {len(with_expiration)} with expiration)")
 
     def test_09_get_history_authenticated(self, api_client):
         """Test GET /api/history with authentication"""
@@ -194,11 +204,35 @@ class TestCustomerEndpoints:
         assert isinstance(data, list)
         print(f"✓ GET /api/my-redemptions working. Found {len(data)} redemptions")
 
+    def test_11_get_close_promos_authenticated(self, api_client):
+        """Test GET /api/close-promos (NEW feature - notification banners)"""
+        if not customer_token:
+            pytest.skip("Customer token not available")
+        
+        response = api_client.get(f"{BASE_URL}/api/close-promos", headers={
+            "Authorization": f"Bearer {customer_token}"
+        })
+        assert response.status_code == 200, f"Get close promos failed: {response.text}"
+        
+        data = response.json()
+        assert isinstance(data, list), "Close promos should be a list"
+        
+        # Verify structure if any close promos exist
+        if len(data) > 0:
+            promo = data[0]
+            assert "id" in promo
+            assert "title" in promo
+            assert "points_required" in promo
+            assert "points_remaining" in promo, "points_remaining field should be present"
+            assert promo["points_remaining"] > 0 and promo["points_remaining"] <= 3
+        
+        print(f"✓ GET /api/close-promos working. Found {len(data)} promos close to completion")
+
 
 class TestAdminEndpoints:
     """Admin endpoint tests"""
 
-    def test_11_admin_get_stats(self, api_client):
+    def test_12_admin_get_stats(self, api_client):
         """Test GET /api/admin/stats"""
         if not admin_token:
             pytest.skip("Admin token not available")
@@ -221,7 +255,7 @@ class TestAdminEndpoints:
         
         print(f"✓ Admin stats: {data['total_customers']} customers, {data['active_promos']} active promos")
 
-    def test_12_admin_search_customers(self, api_client):
+    def test_13_admin_search_customers(self, api_client):
         """Test GET /api/admin/customers with search"""
         if not admin_token:
             pytest.skip("Admin token not available")
@@ -247,7 +281,7 @@ class TestAdminEndpoints:
         
         print(f"✓ Admin customer search working. Found {len(data)} customers")
 
-    def test_13_admin_get_customer_by_id(self, api_client):
+    def test_14_admin_get_customer_by_id(self, api_client):
         """Test GET /api/admin/customer/{user_id}"""
         if not admin_token or not test_user_id:
             pytest.skip("Admin token or test user ID not available")
@@ -264,7 +298,7 @@ class TestAdminEndpoints:
         
         print(f"✓ Admin get customer by ID working")
 
-    def test_14_admin_add_points_and_verify(self, api_client):
+    def test_15_admin_add_points_and_verify(self, api_client):
         """Test POST /api/admin/points and verify with GET"""
         if not admin_token or not test_user_id:
             pytest.skip("Admin token or test user ID not available")
@@ -301,8 +335,8 @@ class TestAdminEndpoints:
         
         print(f"✓ Admin add points working. Points: {initial_points} -> {verify_data['points']}")
 
-    def test_15_admin_create_promotion_and_verify(self, api_client):
-        """Test POST /api/admin/promotions and verify with GET"""
+    def test_16_admin_create_promotion_and_verify(self, api_client):
+        """Test POST /api/admin/promotions (basic) and verify with GET"""
         global test_promotion_id
         if not admin_token:
             pytest.skip("Admin token not available")
@@ -338,7 +372,54 @@ class TestAdminEndpoints:
         
         print(f"✓ Admin create promotion working. Created: {create_data['title']}")
 
-    def test_16_admin_update_promotion_and_verify(self, api_client):
+    def test_17_admin_create_promotion_with_expiration_and_image(self, api_client):
+        """Test POST /api/admin/promotions with NEW fields (expires_at, image_url)"""
+        if not admin_token:
+            pytest.skip("Admin token not available")
+        
+        from datetime import datetime, timezone, timedelta
+        expires_at = (datetime.now(timezone.utc) + timedelta(days=45)).isoformat()
+        
+        # Create promotion with expiration and image
+        new_promo = {
+            "title": "TEST_Promo_With_Image",
+            "description": "Test promotion with image and expiration",
+            "points_required": 15,
+            "category": "coffee",
+            "icon": "coffee",
+            "expires_at": expires_at,
+            "image_url": "https://images.unsplash.com/photo-1749105862041-d7e03c78eccb?w=400"
+        }
+        create_response = api_client.post(f"{BASE_URL}/api/admin/promotions",
+            json=new_promo,
+            headers={"Authorization": f"Bearer {admin_token}"}
+        )
+        assert create_response.status_code == 200, f"Create promotion with image/expiration failed: {create_response.text}"
+        
+        create_data = create_response.json()
+        assert "id" in create_data
+        assert create_data["title"] == new_promo["title"]
+        assert create_data["expires_at"] == expires_at, "expires_at should match"
+        assert create_data["image_url"] == new_promo["image_url"], "image_url should match"
+        
+        promo_id = create_data["id"]
+        
+        # Verify with GET
+        get_response = api_client.get(f"{BASE_URL}/api/promotions")
+        promos = get_response.json()
+        test_promo = next((p for p in promos if p["id"] == promo_id), None)
+        assert test_promo is not None
+        assert test_promo["expires_at"] == expires_at
+        assert test_promo["image_url"] == new_promo["image_url"]
+        
+        # Cleanup
+        api_client.delete(f"{BASE_URL}/api/admin/promotions/{promo_id}",
+            headers={"Authorization": f"Bearer {admin_token}"}
+        )
+        
+        print(f"✓ Admin create promotion with expires_at and image_url working")
+
+    def test_18_admin_update_promotion_and_verify(self, api_client):
         """Test PUT /api/admin/promotions/{id} and verify with GET"""
         if not admin_token or not test_promotion_id:
             pytest.skip("Admin token or test promotion ID not available")
@@ -368,7 +449,7 @@ class TestAdminEndpoints:
         
         print(f"✓ Admin update promotion working")
 
-    def test_17_admin_get_pending_redemptions(self, api_client):
+    def test_19_admin_get_pending_redemptions(self, api_client):
         """Test GET /api/admin/pending-redemptions"""
         if not admin_token:
             pytest.skip("Admin token not available")
@@ -382,7 +463,7 @@ class TestAdminEndpoints:
         assert isinstance(data, list)
         print(f"✓ Admin pending redemptions working. Found {len(data)} pending")
 
-    def test_18_admin_get_activity(self, api_client):
+    def test_20_admin_get_activity(self, api_client):
         """Test GET /api/admin/activity"""
         if not admin_token:
             pytest.skip("Admin token not available")
@@ -400,7 +481,7 @@ class TestAdminEndpoints:
         
         print(f"✓ Admin activity working. {len(data['transactions'])} transactions, {len(data['redemptions'])} redemptions")
 
-    def test_19_admin_delete_promotion_and_verify(self, api_client):
+    def test_21_admin_delete_promotion_and_verify(self, api_client):
         """Test DELETE /api/admin/promotions/{id} (soft delete) and verify"""
         if not admin_token or not test_promotion_id:
             pytest.skip("Admin token or test promotion ID not available")
@@ -419,7 +500,7 @@ class TestAdminEndpoints:
         
         print(f"✓ Admin delete promotion working (soft delete)")
 
-    def test_20_customer_cannot_access_admin_endpoints(self, api_client):
+    def test_22_customer_cannot_access_admin_endpoints(self, api_client):
         """Test that customer token cannot access admin endpoints"""
         if not customer_token:
             pytest.skip("Customer token not available")
