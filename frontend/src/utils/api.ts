@@ -73,4 +73,18 @@ export const api = {
     request(`/admin/validate/${redemptionId}`, { method: 'POST' }),
   getActivity: () => request('/admin/activity'),
   getStats: () => request('/admin/stats'),
+  // User management
+  getAllUsers: () => request('/admin/all-users'),
+  createAdmin: (email: string, password: string, name: string) =>
+    request('/admin/create-admin', {
+      method: 'POST',
+      body: JSON.stringify({ email, password, name }),
+    }),
+  updateUser: (userId: string, data: any) =>
+    request(`/admin/user/${userId}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  deleteUser: (userId: string) =>
+    request(`/admin/user/${userId}`, { method: 'DELETE' }),
 };

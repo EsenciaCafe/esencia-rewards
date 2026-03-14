@@ -43,12 +43,21 @@ export default function AdminDashboard() {
     },
     {
       id: 'add-points',
-      title: 'Agregar Puntos',
-      subtitle: 'Buscar y sumar puntos',
+      title: 'Agregar/Quitar Puntos',
+      subtitle: 'Buscar y gestionar puntos',
       icon: 'plus-circle' as const,
       color: '#E8F5E9',
       iconColor: Colors.success,
       route: '/admin/add-points',
+    },
+    {
+      id: 'users',
+      title: 'Gestionar Usuarios',
+      subtitle: 'Crear admins, editar, eliminar',
+      icon: 'users' as const,
+      color: '#FEF3C7',
+      iconColor: '#D97706',
+      route: '/admin/users',
     },
     {
       id: 'promos',

@@ -55,6 +55,16 @@ class AddPointsRequest(BaseModel):
     points: int
     reason: str
 
+class CreateAdminRequest(BaseModel):
+    email: str
+    password: str
+    name: str
+
+class UpdateUserRequest(BaseModel):
+    name: Optional[str] = None
+    email: Optional[str] = None
+    role: Optional[str] = None
+
 class PromotionUpdate(BaseModel):
     title: Optional[str] = None
     description: Optional[str] = None
@@ -376,6 +386,64 @@ async def get_activity(user=Depends(get_admin_user)):
     transactions = await db.point_transactions.find({}, {"_id": 0}).sort("created_at", -1).to_list(50)
     redemptions = await db.redemptions.find({}, {"_id": 0}).sort("created_at", -1).to_list(50)
     return {"transactions": transactions, "redemptions": redemptions}
+
+@api_router.post("/admin/create-admin")
+async def create_admin(data: CreateAdminRequest, user=Depends(get_admin_user)):
+    existing = await db.users.find_one({"email": data.email})
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    new_admin = {
+        "id": str(uuid.uuid4()),
+        "email": data.email,
+        "password_hash": hash_password(data.password),
+        "name": data.name,
+        "role": "admin",
+        "points": 0,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.users.insert_one(new_admin)
+    return {
+        "id": new_admin["id"],
+        "email": new_admin["email"],
+        "name": new_admin["name"],
+        "role": new_admin["role"],
+        "created_at": new_admin["created_at"]
+    }
+
+@api_router.put("/admin/user/{user_id}")
+async def update_user(user_id: str, data: UpdateUserRequest, admin=Depends(get_admin_user)):
+    target = await db.users.find_one({"id": user_id})
+    if not target:
+        raise HTTPException(status_code=404, detail="User not found")
+    update_data = {k: v for k, v in data.dict().items() if v is not None}
+    if "email" in update_data:
+        dup = await db.users.find_one({"email": update_data["email"], "id": {"$ne": user_id}})
+        if dup:
+            raise HTTPException(status_code=400, detail="Email already in use")
+    if "role" in update_data and update_data["role"] not in ("customer", "admin"):
+        raise HTTPException(status_code=400, detail="Role must be customer or admin")
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No fields to update")
+    await db.users.update_one({"id": user_id}, {"$set": update_data})
+    updated = await db.users.find_one({"id": user_id}, {"_id": 0, "password_hash": 0})
+    return updated
+
+@api_router.delete("/admin/user/{user_id}")
+async def delete_user(user_id: str, admin=Depends(get_admin_user)):
+    if user_id == admin["id"]:
+        raise HTTPException(status_code=400, detail="Cannot delete yourself")
+    target = await db.users.find_one({"id": user_id})
+    if not target:
+        raise HTTPException(status_code=404, detail="User not found")
+    await db.users.delete_one({"id": user_id})
+    await db.point_transactions.delete_many({"user_id": user_id})
+    await db.redemptions.delete_many({"user_id": user_id})
+    return {"message": "User deleted"}
+
+@api_router.get("/admin/all-users")
+async def get_all_users(user=Depends(get_admin_user)):
+    users = await db.users.find({}, {"_id": 0, "password_hash": 0}).sort("created_at", -1).to_list(200)
+    return users
 
 @api_router.get("/admin/stats")
 async def get_stats(user=Depends(get_admin_user)):

@@ -18,6 +18,7 @@ export default function AdminLayout() {
       <Stack.Screen name="manage-promos" options={{ title: 'Promociones' }} />
       <Stack.Screen name="validate" options={{ title: 'Validar Canjes' }} />
       <Stack.Screen name="scanner" options={{ title: 'Escanear QR' }} />
+      <Stack.Screen name="users" options={{ title: 'Gestionar Usuarios' }} />
     </Stack>
   );
 }
