@@ -65,6 +65,9 @@ class UpdateUserRequest(BaseModel):
     email: Optional[str] = None
     role: Optional[str] = None
 
+class ResetPasswordRequest(BaseModel):
+    new_password: str
+
 class PromotionUpdate(BaseModel):
     title: Optional[str] = None
     description: Optional[str] = None
@@ -444,6 +447,17 @@ async def delete_user(user_id: str, admin=Depends(get_admin_user)):
 async def get_all_users(user=Depends(get_admin_user)):
     users = await db.users.find({}, {"_id": 0, "password_hash": 0}).sort("created_at", -1).to_list(200)
     return users
+
+@api_router.post("/admin/reset-password/{user_id}")
+async def reset_password(user_id: str, data: ResetPasswordRequest, admin=Depends(get_admin_user)):
+    target = await db.users.find_one({"id": user_id})
+    if not target:
+        raise HTTPException(status_code=404, detail="User not found")
+    if len(data.new_password) < 6:
+        raise HTTPException(status_code=400, detail="Password must be at least 6 characters")
+    new_hash = hash_password(data.new_password)
+    await db.users.update_one({"id": user_id}, {"$set": {"password_hash": new_hash}})
+    return {"message": "Password reset successfully"}
 
 @api_router.get("/admin/stats")
 async def get_stats(user=Depends(get_admin_user)):

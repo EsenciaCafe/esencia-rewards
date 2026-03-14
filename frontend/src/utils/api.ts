@@ -87,4 +87,9 @@ export const api = {
     }),
   deleteUser: (userId: string) =>
     request(`/admin/user/${userId}`, { method: 'DELETE' }),
+  resetPassword: (userId: string, newPassword: string) =>
+    request(`/admin/reset-password/${userId}`, {
+      method: 'POST',
+      body: JSON.stringify({ new_password: newPassword }),
+    }),
 };

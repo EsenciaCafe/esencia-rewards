@@ -117,6 +117,55 @@ export default function UsersScreen() {
     ]);
   };
 
+  const handleResetPassword = (u: any) => {
+    Alert.prompt
+      ? Alert.prompt(
+          'Nueva Contraseña',
+          `Ingresa la nueva contraseña para ${u.name}:`,
+          async (newPassword: string) => {
+            if (!newPassword || newPassword.length < 6) {
+              Alert.alert('Error', 'Mínimo 6 caracteres');
+              return;
+            }
+            try {
+              await api.resetPassword(u.id, newPassword);
+              Alert.alert('Éxito', `Contraseña de ${u.name} actualizada`);
+            } catch (err: any) {
+              Alert.alert('Error', err.message);
+            }
+          },
+          'secure-text'
+        )
+      : promptResetPassword(u);
+  };
+
+  const [resetModal, setResetModal] = useState(false);
+  const [resetUser, setResetUser] = useState<any>(null);
+  const [newPassword, setNewPassword] = useState('');
+
+  const promptResetPassword = (u: any) => {
+    setResetUser(u);
+    setNewPassword('');
+    setResetModal(true);
+  };
+
+  const confirmResetPassword = async () => {
+    if (!newPassword || newPassword.length < 6) {
+      Alert.alert('Error', 'Mínimo 6 caracteres');
+      return;
+    }
+    setLoading(true);
+    try {
+      await api.resetPassword(resetUser.id, newPassword);
+      Alert.alert('Éxito', `Contraseña de ${resetUser.name} actualizada`);
+      setResetModal(false);
+    } catch (err: any) {
+      Alert.alert('Error', err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const adminCount = users.filter(u => u.role === 'admin').length;
   const customerCount = users.filter(u => u.role === 'customer').length;
 
@@ -196,6 +245,10 @@ export default function UsersScreen() {
                   <Text style={[styles.actionBtnText, { color: Colors.error }]}>Eliminar</Text>
                 </TouchableOpacity>
               )}
+              <TouchableOpacity testID={`reset-pw-${u.id}`} style={[styles.actionBtn, { backgroundColor: '#FEF3C7' }]} onPress={() => handleResetPassword(u)}>
+                <Feather name="key" size={16} color="#D97706" />
+                <Text style={[styles.actionBtnText, { color: '#D97706' }]}>Contraseña</Text>
+              </TouchableOpacity>
             </View>
           </View>
         ))}
@@ -273,6 +326,29 @@ export default function UsersScreen() {
             </View>
             <TouchableOpacity testID="update-user-submit" style={[styles.submitBtn, loading && styles.btnDisabled]} onPress={handleUpdateUser} disabled={loading}>
               {loading ? <ActivityIndicator color={Colors.primaryForeground} /> : <Text style={styles.submitText}>Guardar Cambios</Text>}
+            </TouchableOpacity>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+      {/* Reset Password Modal */}
+      <Modal visible={resetModal} animationType="slide" transparent>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Resetear Contraseña</Text>
+              <TouchableOpacity testID="close-reset-modal" onPress={() => setResetModal(false)}>
+                <Feather name="x" size={24} color={Colors.textPrimary} />
+              </TouchableOpacity>
+            </View>
+            <Text style={{ fontFamily: Fonts.body, fontSize: FontSize.small, color: Colors.textSecondary, marginBottom: Spacing.m }}>
+              Nueva contraseña para: <Text style={{ fontFamily: Fonts.bodyBold }}>{resetUser?.name}</Text>
+            </Text>
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Nueva Contraseña</Text>
+              <TextInput testID="new-password-input" style={styles.input} placeholder="Mínimo 6 caracteres" placeholderTextColor={Colors.textSecondary} value={newPassword} onChangeText={setNewPassword} secureTextEntry />
+            </View>
+            <TouchableOpacity testID="confirm-reset-pw" style={[styles.submitBtn, loading && styles.btnDisabled]} onPress={confirmResetPassword} disabled={loading}>
+              {loading ? <ActivityIndicator color={Colors.primaryForeground} /> : <Text style={styles.submitText}>Cambiar Contraseña</Text>}
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>

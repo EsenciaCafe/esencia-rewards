@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../src/context/AuthContext';
 import { Colors, Spacing, BorderRadius, FontSize, Fonts, Shadows } from '../../src/constants/theme';
 
@@ -104,6 +105,13 @@ export default function LoginScreen() {
               ¿No tienes cuenta? <Text style={styles.linkBold}>Regístrate</Text>
             </Text>
           </TouchableOpacity>
+
+          <View style={styles.forgotBox}>
+            <Feather name="info" size={14} color={Colors.textSecondary} />
+            <Text style={styles.forgotText}>
+              ¿Olvidaste tu contraseña? Pide al personal de Esencia que te ayude a restablecerla.
+            </Text>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -199,5 +207,21 @@ const styles = StyleSheet.create({
   linkBold: {
     fontFamily: Fonts.bodyBold,
     color: Colors.primary,
+  },
+  forgotBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: Colors.surfaceHighlight,
+    borderRadius: BorderRadius.s,
+    padding: Spacing.m,
+    marginTop: Spacing.s,
+    gap: Spacing.s,
+  },
+  forgotText: {
+    flex: 1,
+    fontFamily: Fonts.body,
+    fontSize: FontSize.caption,
+    color: Colors.textSecondary,
+    lineHeight: 18,
   },
 });

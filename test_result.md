@@ -101,3 +101,232 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: |
+  App de Fidelización para Esencia Café con sistema de puntos, promociones, recompensas,
+  escáner QR y panel de administración. Incluye autenticación JWT para clientes y admins.
+
+backend:
+  - task: "User Registration"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "POST /api/auth/register - Creates customer accounts"
+      - working: true
+        agent: "testing"
+        comment: "✅ Registration working correctly. Creates customer with role=customer, points=0, returns JWT token"
+
+  - task: "User Login"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "POST /api/auth/login - Returns JWT token"
+      - working: true
+        agent: "testing"
+        comment: "✅ Login working for both admin and customer accounts. Returns JWT token and user profile"
+
+  - task: "Admin Customer Search"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: false
+        agent: "user"
+        comment: "User reported search not returning results"
+      - working: "NA"
+        agent: "main"
+        comment: "GET /api/admin/customers?q= - Fixed to use case-insensitive regex on name and email"
+      - working: true
+        agent: "testing"
+        comment: "✅ Search working correctly: returns all customers when no query, finds by name and email (case-insensitive). Minor: accent-sensitive (maría ≠ maria) but this is standard MongoDB behavior"
+
+  - task: "Admin Add Points"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "POST /api/admin/points - Add/subtract points to customers"
+      - working: true
+        agent: "testing"
+        comment: "✅ Points system working correctly. Can add positive and negative points, updates customer balance, creates transaction records"
+
+  - task: "Admin Reset Password"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "POST /api/admin/reset-password/{user_id} - New feature, needs testing"
+      - working: true
+        agent: "testing"
+        comment: "✅ Password reset working correctly. Validates min 6 chars, updates password hash, customer can login with new password"
+
+  - task: "Get Promotions"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "GET /api/promotions - Returns active promotions with expiration filter"
+      - working: true
+        agent: "testing"
+        comment: "✅ Promotions endpoint working. Returns 5 active promotions with proper expiration filtering"
+
+  - task: "Redeem Promotion"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "POST /api/redeem/{promotion_id} - Creates redemption with code"
+      - working: true
+        agent: "testing"
+        comment: "✅ Redemption working correctly. Validates points, deducts from customer balance, creates redemption with unique code"
+
+  - task: "Validate Redemption"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "POST /api/admin/validate/{redemption_id}"
+      - working: true
+        agent: "testing"
+        comment: "✅ Redemption validation working. Admin can validate pending redemptions, status updates to validated"
+
+  - task: "Admin Create Admin"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "POST /api/admin/create-admin - Creates new admin accounts"
+      - working: true
+        agent: "testing"
+        comment: "✅ Admin creation working correctly. Creates new admin accounts with role=admin, validates duplicate emails"
+
+  - task: "Admin Delete User"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "DELETE /api/admin/user/{user_id}"
+      - working: true
+        agent: "testing"
+        comment: "✅ User deletion working correctly. Deletes user and associated transactions/redemptions, prevents self-deletion"
+
+  - task: "Get User History"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "low"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "GET /api/history - Returns combined transactions and redemptions"
+      - working: true
+        agent: "testing"
+        comment: "✅ User history working correctly. Returns combined transactions and redemptions sorted by date"
+
+metadata:
+  created_by: "main_agent"
+  version: "1.0"
+  test_sequence: 2
+  run_ui: false
+
+test_plan:
+  current_focus: []
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+  - agent: "main"
+    message: |
+      Testing backend API for Esencia Café loyalty app.
+      
+      PRIORITY TESTS:
+      1. Admin Customer Search (GET /api/admin/customers?q=) - User reported bug, needs verification
+      2. Admin Reset Password (POST /api/admin/reset-password/{user_id}) - New feature
+      3. Admin Add Points (POST /api/admin/points) - Core functionality
+      4. User Login (POST /api/auth/login) - Auth foundation
+      
+      TEST CREDENTIALS:
+      - Admin: admin@esencia.com / admin123
+      - Customer: cliente@test.com / test123
+      
+      CRITICAL SCENARIOS TO TEST:
+      1. Search customers without query (should return all customers)
+      2. Search customers with partial name match (case insensitive)
+      3. Search customers by email
+      4. Reset password for a customer as admin
+      5. Add and subtract points
+      6. Login and get user profile
+  - agent: "testing"
+    message: |
+      BACKEND API TESTING COMPLETED ✅
+      
+      Comprehensive testing performed against https://rewards-esencia.preview.emergentagent.com/api
+      
+      RESULTS SUMMARY:
+      ✅ All 11 backend tasks are working correctly
+      ✅ Authentication system (login, registration, token validation) works
+      ✅ Admin customer search works (case-insensitive, handles email and name searches)
+      ✅ Admin password reset functionality working with validation
+      ✅ Points system (add/subtract) working correctly
+      ✅ Promotions and redemption system fully functional
+      ✅ Admin user management (create admin, delete user) working
+      ✅ User history and activity tracking working
+      
+      MINOR NOTES:
+      - Customer search is accent-sensitive (maría ≠ maria) - this is standard MongoDB behavior
+      - User reported search issue is resolved - search returns proper results
+      
+      ALL HIGH PRIORITY ENDPOINTS TESTED AND VERIFIED WORKING

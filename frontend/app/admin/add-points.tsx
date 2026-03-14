@@ -17,6 +17,16 @@ export default function AddPointsScreen() {
   const [searching, setSearching] = useState(false);
   const [mode, setMode] = useState<'add' | 'remove'>('add');
 
+  // Auto-load all customers when screen opens
+  const loadCustomers = React.useCallback(async () => {
+    try {
+      const results = await api.searchCustomers('');
+      setCustomers(results);
+    } catch {}
+  }, []);
+
+  React.useEffect(() => { loadCustomers(); }, [loadCustomers]);
+
   const handleSearch = async () => {
     if (!search.trim()) return;
     setSearching(true);
