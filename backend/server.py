@@ -295,6 +295,14 @@ async def get_customer(user_id: str, user=Depends(get_admin_user)):
         raise HTTPException(status_code=404, detail="Customer not found")
     return customer
 
+@api_router.get("/admin/customer/{user_id}/pending-redemptions")
+async def get_customer_pending_redemptions(user_id: str, user=Depends(get_admin_user)):
+    redemptions = await db.redemptions.find(
+        {"user_id": user_id, "status": "pending"},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(50)
+    return redemptions
+
 @api_router.post("/admin/points")
 async def add_points(data: AddPointsRequest, user=Depends(get_admin_user)):
     customer = await db.users.find_one({"id": data.user_id}, {"_id": 0})
@@ -475,97 +483,6 @@ async def get_stats(user=Depends(get_admin_user)):
         "pending_redemptions": pending_redemptions,
         "active_promos": active_promos
     }
-
-# ── Seed data ───────────────────────────────────────────
-
-@app.on_event("startup")
-async def seed_data():
-    admin = await db.users.find_one({"email": "admin@esencia.com"})
-    if not admin:
-        admin_user = {
-            "id": str(uuid.uuid4()),
-            "email": "admin@esencia.com",
-            "password_hash": hash_password("admin123"),
-            "name": "Admin Esencia",
-            "role": "admin",
-            "points": 0,
-            "created_at": datetime.now(timezone.utc).isoformat()
-        }
-        await db.users.insert_one(admin_user)
-        logger.info("Admin user created: admin@esencia.com / admin123")
-
-    count = await db.promotions.count_documents({})
-    if count == 0:
-        from datetime import timedelta
-        exp_30 = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
-        exp_60 = (datetime.now(timezone.utc) + timedelta(days=60)).isoformat()
-        promos = [
-            {
-                "id": str(uuid.uuid4()),
-                "title": "Café Gratis",
-                "description": "Acumula 10 cafés y obtén uno completamente gratis",
-                "points_required": 10,
-                "category": "coffee",
-                "icon": "coffee",
-                "is_active": True,
-                "expires_at": exp_60,
-                "image_url": "https://images.unsplash.com/photo-1749105862041-d7e03c78eccb?crop=entropy&cs=srgb&fm=jpg&w=400&q=80",
-                "created_at": datetime.now(timezone.utc).isoformat()
-            },
-            {
-                "id": str(uuid.uuid4()),
-                "title": "Topping Gratis",
-                "description": "8 poffertjes = topping gratis en tu próximo pedido",
-                "points_required": 8,
-                "category": "food",
-                "icon": "gift",
-                "is_active": True,
-                "expires_at": exp_30,
-                "image_url": "https://images.unsplash.com/photo-1610015644714-60076be69b30?crop=entropy&cs=srgb&fm=jpg&w=400&q=80",
-                "created_at": datetime.now(timezone.utc).isoformat()
-            },
-            {
-                "id": str(uuid.uuid4()),
-                "title": "Bebida Especial",
-                "description": "Bebida especial del mes con 50% de descuento",
-                "points_required": 15,
-                "category": "special",
-                "icon": "star",
-                "is_active": True,
-                "expires_at": exp_30,
-                "image_url": "https://images.unsplash.com/photo-1764679092141-84f342435580?crop=entropy&cs=srgb&fm=jpg&w=400&q=80",
-                "created_at": datetime.now(timezone.utc).isoformat()
-            },
-            {
-                "id": str(uuid.uuid4()),
-                "title": "Mini Pancakes Dobles",
-                "description": "Porción doble de mini pancakes por el precio de una",
-                "points_required": 12,
-                "category": "food",
-                "icon": "heart",
-                "is_active": True,
-                "expires_at": exp_60,
-                "image_url": "https://images.unsplash.com/photo-1605674543277-12aa4ed9356d?crop=entropy&cs=srgb&fm=jpg&w=400&q=80",
-                "created_at": datetime.now(timezone.utc).isoformat()
-            }
-        ]
-        await db.promotions.insert_many(promos)
-        logger.info("Sample promotions created")
-
-    # Create a demo customer for testing
-    demo = await db.users.find_one({"email": "cliente@test.com"})
-    if not demo:
-        demo_user = {
-            "id": str(uuid.uuid4()),
-            "email": "cliente@test.com",
-            "password_hash": hash_password("test123"),
-            "name": "María García",
-            "role": "customer",
-            "points": 15,
-            "created_at": datetime.now(timezone.utc).isoformat()
-        }
-        await db.users.insert_one(demo_user)
-        logger.info("Demo customer created: cliente@test.com / test123")
 
 # ── App setup ───────────────────────────────────────────
 

@@ -1,13 +1,23 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import QRCode from 'react-native-qrcode-svg';
-import { useAuth } from '../../src/context/AuthContext';
-import { Colors, Spacing, BorderRadius, FontSize, Fonts, Shadows } from '../../src/constants/theme';
 import { Feather } from '@expo/vector-icons';
+import { useAuth } from '../../src/context/AuthContext';
+import {
+  Colors,
+  Spacing,
+  BorderRadius,
+  FontSize,
+  Fonts,
+  Shadows,
+} from '../../src/constants/theme';
 
 export default function QRCodeScreen() {
   const { user } = useAuth();
+
+  const qrUrl = user?.id
+    ? `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(user.id)}`
+    : null;
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -17,12 +27,11 @@ export default function QRCodeScreen() {
 
         <View testID="qr-code-card" style={styles.qrCard}>
           <View style={styles.qrWrapper}>
-            {user?.id ? (
-              <QRCode
-                value={user.id}
-                size={200}
-                color={Colors.secondary}
-                backgroundColor={Colors.surface}
+            {qrUrl ? (
+              <Image
+                source={{ uri: qrUrl }}
+                style={styles.qrImage}
+                resizeMode="contain"
               />
             ) : (
               <View style={styles.qrPlaceholder}>
@@ -49,6 +58,11 @@ export default function QRCodeScreen() {
           <Text style={styles.infoText}>
             El personal escaneará tu código para registrar tu visita y agregar puntos a tu cuenta.
           </Text>
+        </View>
+
+        <View style={styles.idCard}>
+          <Text style={styles.idLabel}>ID cliente</Text>
+          <Text style={styles.idValue}>{user?.id || 'Sin ID disponible'}</Text>
         </View>
       </View>
     </SafeAreaView>
@@ -89,9 +103,14 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     marginBottom: Spacing.l,
   },
+  qrImage: {
+    width: 220,
+    height: 220,
+    backgroundColor: Colors.surface,
+  },
   qrPlaceholder: {
-    width: 200,
-    height: 200,
+    width: 220,
+    height: 220,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -141,5 +160,23 @@ const styles = StyleSheet.create({
     fontSize: FontSize.small,
     color: Colors.textSecondary,
     lineHeight: 20,
+  },
+  idCard: {
+    marginTop: Spacing.l,
+    backgroundColor: Colors.surface,
+    borderRadius: BorderRadius.m,
+    padding: Spacing.m,
+    ...Shadows.soft,
+  },
+  idLabel: {
+    fontFamily: Fonts.caption,
+    fontSize: FontSize.small,
+    color: Colors.textSecondary,
+    marginBottom: Spacing.xs,
+  },
+  idValue: {
+    fontFamily: Fonts.body,
+    fontSize: FontSize.small,
+    color: Colors.textPrimary,
   },
 });

@@ -143,7 +143,7 @@ export default function HomeScreen() {
             </View>
             <Text style={styles.actionText}>Ver Promos</Text>
           </TouchableOpacity>
-          <TouchableOpacity testID="quick-qr-btn" style={styles.actionCard} onPress={() => router.push('/(tabs)/qrcode')}>
+          <TouchableOpacity testID="quick-qr-btn" style={styles.actionCard} onPress={() => router.push('/qrcode')}>
             <View style={[styles.actionIcon, { backgroundColor: '#F3E8FF' }]}>
               <Feather name="maximize" size={22} color="#7C3AED" />
             </View>

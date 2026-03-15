@@ -35,19 +35,14 @@ export default function ProfileScreen() {
     setRefreshing(false);
   };
 
-  const handleLogout = () => {
-    Alert.alert('Cerrar Sesión', '¿Estás seguro?', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Cerrar Sesión',
-        style: 'destructive',
-        onPress: async () => {
-          await logout();
-          router.replace('/(auth)/login');
-        },
-      },
-    ]);
-  };
+  const handleLogout = async () => {
+  try {
+    await logout();
+    router.replace('/(auth)/login');
+  } catch (error) {
+    console.error('Error al cerrar sesión:', error);
+  }
+};
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -130,7 +125,7 @@ export default function ProfileScreen() {
 
         {/* Menu Items */}
         <View style={styles.menuSection}>
-          <TouchableOpacity testID="my-qr-btn" style={styles.menuItem} onPress={() => router.push('/(tabs)/qrcode')}>
+          <TouchableOpacity testID="my-qr-btn" style={styles.menuItem} onPress={() => router.push('/qrcode')}>
             <Feather name="maximize" size={20} color={Colors.textPrimary} />
             <Text style={styles.menuText}>Mi Código QR</Text>
             <Feather name="chevron-right" size={18} color={Colors.textSecondary} />

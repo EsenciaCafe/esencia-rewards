@@ -39,7 +39,7 @@ export default function AdminDashboard() {
       icon: 'camera' as const,
       color: '#F3E8FF',
       iconColor: '#7C3AED',
-      route: '/admin/scanner',
+      route: '/admin/scan',
     },
     {
       id: 'add-points',

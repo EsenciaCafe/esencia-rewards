@@ -38,33 +38,30 @@ export default function PromotionsScreen() {
   };
 
   const handleRedeem = async (promo: any) => {
-    if ((user?.points || 0) < promo.points_required) {
-      Alert.alert('Puntos insuficientes', `Necesitas ${promo.points_required} puntos. Tienes ${user?.points || 0}.`);
-      return;
-    }
+  if ((user?.points || 0) < promo.points_required) {
     Alert.alert(
-      'Confirmar Canje',
-      `¿Canjear "${promo.title}" por ${promo.points_required} puntos?`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Canjear',
-          onPress: async () => {
-            setRedeeming(promo.id);
-            try {
-              const result = await api.redeemPromotion(promo.id);
-              await refreshUser();
-              Alert.alert('¡Canjeado!', `Tu código: ${result.code}\n\nMuéstralo al personal para validar.`);
-            } catch (err: any) {
-              Alert.alert('Error', err.message);
-            } finally {
-              setRedeeming(null);
-            }
-          },
-        },
-      ]
+      'Puntos insuficientes',
+      `Necesitas ${promo.points_required} puntos. Tienes ${user?.points || 0}.`
     );
-  };
+    return;
+  }
+
+  setRedeeming(promo.id);
+  try {
+    const result = await api.redeemPromotion(promo.id);
+    await refreshUser();
+    await loadData();
+
+    Alert.alert(
+      '¡Canjeado!',
+      `Tu código: ${result.code}\n\nMuéstralo al personal para validar.`
+    );
+  } catch (err: any) {
+    Alert.alert('Error', err.message);
+  } finally {
+    setRedeeming(null);
+  }
+};
 
   const iconMap: Record<string, string> = { coffee: 'coffee', gift: 'gift', star: 'star', heart: 'heart' };
   const categoryColors: Record<string, string> = { coffee: '#FFF3E0', food: '#E8F5E9', special: '#F3E8FF' };

@@ -73,6 +73,8 @@ export const api = {
     request(`/admin/validate/${redemptionId}`, { method: 'POST' }),
   getActivity: () => request('/admin/activity'),
   getStats: () => request('/admin/stats'),
+  getCustomerPendingRedemptions: (userId: string) =>
+  request(`/admin/customer/${userId}/pending-redemptions`),
   // User management
   getAllUsers: () => request('/admin/all-users'),
   createAdmin: (email: string, password: string, name: string) =>
@@ -80,6 +82,11 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ email, password, name }),
     }),
+  createCustomer: (email: string, password: string, name: string) =>
+  request('/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({ email, password, name }),
+  }),
   updateUser: (userId: string, data: any) =>
     request(`/admin/user/${userId}`, {
       method: 'PUT',

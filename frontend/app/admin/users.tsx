@@ -17,7 +17,12 @@ export default function UsersScreen() {
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingUser, setEditingUser] = useState<any>(null);
   const [loading, setLoading] = useState(false);
-  const [createForm, setCreateForm] = useState({ name: '', email: '', password: '' });
+  const [createForm, setCreateForm] = useState({
+  name: '',
+  email: '',
+  password: '',
+  role: 'admin'
+});
   const [editForm, setEditForm] = useState({ name: '', email: '', role: '' });
   const [filter, setFilter] = useState<'all' | 'admin' | 'customer'>('all');
 
@@ -41,28 +46,47 @@ export default function UsersScreen() {
     return u.role === filter;
   });
 
-  const handleCreateAdmin = async () => {
-    if (!createForm.name || !createForm.email || !createForm.password) {
-      Alert.alert('Error', 'Completa todos los campos');
-      return;
+  const handleCreateUser = async () => {
+  if (!createForm.name || !createForm.email || !createForm.password) {
+    Alert.alert('Error', 'Completa todos los campos');
+    return;
+  }
+
+  if (createForm.password.length < 6) {
+    Alert.alert('Error', 'La contraseña debe tener al menos 6 caracteres');
+    return;
+  }
+
+  setLoading(true);
+
+  try {
+    const email = createForm.email.trim().toLowerCase();
+    const name = createForm.name.trim();
+
+    if (createForm.role === 'admin') {
+      await api.createAdmin(email, createForm.password, name);
+    } else {
+      await api.createCustomer(email, createForm.password, name);
     }
-    if (createForm.password.length < 6) {
-      Alert.alert('Error', 'La contraseña debe tener al menos 6 caracteres');
-      return;
-    }
-    setLoading(true);
-    try {
-      await api.createAdmin(createForm.email.trim().toLowerCase(), createForm.password, createForm.name.trim());
-      setShowCreateModal(false);
-      setCreateForm({ name: '', email: '', password: '' });
-      await loadData();
-      Alert.alert('Éxito', 'Cuenta de administrador creada');
-    } catch (err: any) {
-      Alert.alert('Error', err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+
+    setShowCreateModal(false);
+    setCreateForm({ name: '', email: '', password: '', role: 'admin' });
+
+    await loadData();
+
+    Alert.alert(
+      'Éxito',
+      createForm.role === 'admin'
+        ? 'Administrador creado'
+        : 'Cliente creado'
+    );
+
+  } catch (err: any) {
+    Alert.alert('Error', err.message);
+  } finally {
+    setLoading(false);
+  }
+};
 
   const openEdit = (u: any) => {
     setEditingUser(u);
@@ -264,7 +288,9 @@ export default function UsersScreen() {
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Nuevo Administrador</Text>
+              <Text style={styles.modalTitle}>
+  {createForm.role === 'admin' ? 'Nuevo Administrador' : 'Nuevo Cliente'}
+</Text>
               <TouchableOpacity testID="close-create-modal" onPress={() => setShowCreateModal(false)}>
                 <Feather name="x" size={24} color={Colors.textPrimary} />
               </TouchableOpacity>
@@ -281,8 +307,28 @@ export default function UsersScreen() {
               <Text style={styles.label}>Contraseña</Text>
               <TextInput testID="admin-password-input" style={styles.input} placeholder="Mínimo 6 caracteres" placeholderTextColor={Colors.textSecondary} value={createForm.password} onChangeText={(v) => setCreateForm(p => ({ ...p, password: v }))} secureTextEntry />
             </View>
-            <TouchableOpacity testID="create-admin-submit" style={[styles.submitBtn, loading && styles.btnDisabled]} onPress={handleCreateAdmin} disabled={loading}>
-              {loading ? <ActivityIndicator color={Colors.primaryForeground} /> : <Text style={styles.submitText}>Crear Administrador</Text>}
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Rol</Text>
+              <View style={styles.roleSelector}>
+                {(['customer', 'admin'] as const).map((r) => (
+                  <TouchableOpacity
+                    key={r}
+                    testID={`role-${r}`}
+                    style={[styles.roleOption, createForm.role === r && styles.roleOptionActive]}
+                    onPress={() => setCreateForm(p => ({ ...p, role: r }))}
+                  >
+                    <Feather name={r === 'admin' ? 'shield' : 'user'} size={18} color={createForm.role === r ? Colors.primaryForeground : Colors.textPrimary} />
+                    <Text style={[styles.roleOptionText, createForm.role === r && styles.roleOptionTextActive]}>
+                      {r === 'admin' ? 'Administrador' : 'Cliente'}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+            <TouchableOpacity testID="create-admin-submit" style={[styles.submitBtn, loading && styles.btnDisabled]} onPress={handleCreateUser} disabled={loading}>
+              {loading ? <ActivityIndicator color={Colors.primaryForeground} /> : <Text style={styles.submitText}>
+  {createForm.role === 'admin' ? 'Crear Administrador' : 'Crear Cliente'}
+</Text>}
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>

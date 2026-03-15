@@ -28,30 +28,18 @@ export default function ValidateScreen() {
     setRefreshing(false);
   };
 
-  const handleValidate = (redemption: any) => {
-    Alert.alert(
-      'Validar Canje',
-      `¿Validar "${redemption.promotion_title}" para ${redemption.user_name}?\n\nCódigo: ${redemption.code}`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Validar',
-          onPress: async () => {
-            setValidating(redemption.id);
-            try {
-              await api.validateRedemption(redemption.id);
-              await loadData();
-              Alert.alert('Validado', 'Canje validado correctamente');
-            } catch (err: any) {
-              Alert.alert('Error', err.message);
-            } finally {
-              setValidating(null);
-            }
-          },
-        },
-      ]
-    );
-  };
+  const handleValidate = async (redemption: any) => {
+  setValidating(redemption.id);
+  try {
+    await api.validateRedemption(redemption.id);
+    await loadData();
+    Alert.alert('Validado', 'Canje validado correctamente');
+  } catch (err: any) {
+    Alert.alert('Error', err.message);
+  } finally {
+    setValidating(null);
+  }
+};
 
   return (
     <ScrollView

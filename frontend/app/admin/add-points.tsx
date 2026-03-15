@@ -60,34 +60,31 @@ export default function AddPointsScreen() {
       return;
     }
 
-    Alert.alert(
-      'Confirmar',
-      `¿${mode === 'remove' ? 'Quitar' : 'Agregar'} ${pointsNum} puntos a ${selectedCustomer.name}?`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Confirmar',
-          onPress: async () => {
-            setLoading(true);
-            try {
-              const reasonPrefix = mode === 'remove' ? `[Descuento] ${reason}` : reason;
-              const result = await api.addPoints(selectedCustomer.id, actualPoints, reasonPrefix);
-              Alert.alert(
-                'Éxito',
-                `Se ${mode === 'remove' ? 'quitaron' : 'agregaron'} ${pointsNum} puntos a ${selectedCustomer.name}.\nNuevo total: ${result.customer.points} puntos`
-              );
-              setSelectedCustomer({ ...selectedCustomer, points: result.customer.points });
-              setPoints('');
-              setReason('');
-            } catch (err: any) {
-              Alert.alert('Error', err.message);
-            } finally {
-              setLoading(false);
-            }
-          },
-        },
-      ]
-    );
+    setLoading(true);
+try {
+  const reasonPrefix = mode === 'remove' ? `[Descuento] ${reason}` : reason;
+  const result = await api.addPoints(selectedCustomer.id, actualPoints, reasonPrefix);
+
+  Alert.alert(
+    'Éxito',
+    `Se ${mode === 'remove' ? 'quitaron' : 'agregaron'} ${pointsNum} puntos a ${selectedCustomer.name}.\nNuevo total: ${result.customer.points} puntos`
+  );
+
+  setSelectedCustomer({ ...selectedCustomer, points: result.customer.points });
+
+  setCustomers((prev) =>
+    prev.map((c) =>
+      c.id === selectedCustomer.id ? { ...c, points: result.customer.points } : c
+    )
+  );
+
+  setPoints('');
+  setReason('');
+} catch (err: any) {
+  Alert.alert('Error', err.message);
+} finally {
+  setLoading(false);
+};
   };
 
   const quickReasons = mode === 'add'
